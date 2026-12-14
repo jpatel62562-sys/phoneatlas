@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../formatters/phone_input_formatter.dart';
 import '../models/country.dart';
 import '../models/phone_number_value.dart';
+import '../phone_atlas.dart';
 import 'country_picker.dart';
 import 'phone_atlas_controller.dart';
 
@@ -83,14 +84,17 @@ class PhoneAtlasField extends FormField<PhoneNumberValue> {
 
   /// Whether to validate the phone number against country-specific metadata rules.
   ///
-  /// When `true` (default), the input is validated against international phone
-  /// number metadata for the selected country, showing validation errors when invalid.
+  /// When not specified (`null`), validation follows:
+  /// 1. Remote configuration for the initialized [PhoneAtlas] appId.
+  /// 2. Cached configuration in local storage.
+  /// 3. Default `true`.
   ///
-  /// When `false`, the field acts as a normal phone/text input: no phone-number
-  /// validation is performed, no validation errors are displayed, and libphonenumber
-  /// validation logic is bypassed while keeping the selected country's dial code,
-  /// flag, and input limits intact.
-  final bool isValidate;
+  /// When explicitly passed as `true` or `false`, this explicit value takes
+  /// highest precedence, overriding remote and cached configurations.
+  final bool? isValidate;
+
+  /// Effective validation state taking into account developer override and PhoneAtlas configuration.
+  bool get effectiveIsValidate => isValidate ?? PhoneAtlas.isValidationEnabled;
 
   /// Creates a [PhoneAtlasField].
   PhoneAtlasField({
@@ -98,7 +102,7 @@ class PhoneAtlasField extends FormField<PhoneNumberValue> {
     this.controller,
     this.initialCountry,
     PhoneNumberValue? initialValue,
-    this.isValidate = true,
+    this.isValidate,
     this.onChanged,
     this.onCountryChanged,
     this.focusNode,
@@ -123,19 +127,30 @@ class PhoneAtlasField extends FormField<PhoneNumberValue> {
     FormFieldValidator<PhoneNumberValue>? validator,
     super.onSaved,
   }) : super(
-         validator: isValidate
-             ? (validator ??
-                   (value) {
-                     if (value != null && value.isNotEmpty && !value.isValid) {
-                       return 'Please enter a valid phone number for ${value.country.name}';
-                     }
-                     return null;
-                   })
-             : null,
+         validator: isValidate != null
+             ? (isValidate
+                   ? (validator ??
+                         (value) {
+                           if (value != null &&
+                               value.isNotEmpty &&
+                               !value.isValid) {
+                             return 'Please enter a valid phone number for ${value.country.name}';
+                           }
+                           return null;
+                         })
+                   : null)
+             : (value) {
+                 if (!PhoneAtlas.isValidationEnabled) return null;
+                 if (validator != null) return validator(value);
+                 if (value != null && value.isNotEmpty && !value.isValid) {
+                   return 'Please enter a valid phone number for ${value.country.name}';
+                 }
+                 return null;
+               },
          initialValue:
              controller?.value ??
              initialValue ??
-             (isValidate
+             ((isValidate ?? PhoneAtlas.isValidationEnabled)
                  ? PhoneNumberValue.empty(
                      initialCountry ?? Country.unitedStates,
                    )
@@ -158,6 +173,7 @@ class _PhoneAtlasFieldState extends FormFieldState<PhoneNumberValue> {
   late TextEditingController _textController;
   late PhoneInputFormatter _formatter;
   FocusNode? _internalFocusNode;
+  late bool _currentValidationActive;
 
   PhoneAtlasField get _field => widget as PhoneAtlasField;
 
@@ -176,10 +192,17 @@ class _PhoneAtlasFieldState extends FormFieldState<PhoneNumberValue> {
       _internalFocusNode = FocusNode();
     }
 
+    _currentValidationActive = _field.effectiveIsValidate;
+    if (_field.isValidate == null) {
+      PhoneAtlas.validationNotifier.addListener(
+        _handleRemoteValidationNotifierChanged,
+      );
+    }
+
     final initialCountry = _effectiveController.country;
     final initialDigits = _effectiveController.nationalNumber;
 
-    if (_field.isValidate) {
+    if (_currentValidationActive) {
       if (initialDigits.isNotEmpty) {
         final reevaluated = PhoneNumberValue.parse(
           country: initialCountry,
@@ -201,7 +224,7 @@ class _PhoneAtlasFieldState extends FormFieldState<PhoneNumberValue> {
     _formatter = PhoneInputFormatter(
       country: initialCountry,
       enableFormatting: _field.enableFormatting,
-      isValidate: _field.isValidate,
+      isValidate: _currentValidationActive,
     );
 
     final initialFormatted = initialDigits.isNotEmpty
@@ -231,44 +254,79 @@ class _PhoneAtlasFieldState extends FormFieldState<PhoneNumberValue> {
       _effectiveController.addListener(_handleControllerChanged);
     }
 
-    if (_field.enableFormatting != oldWidget.enableFormatting ||
-        _field.isValidate != oldWidget.isValidate) {
-      _formatter = PhoneInputFormatter(
-        country: _effectiveController.country,
-        enableFormatting: _field.enableFormatting,
-        isValidate: _field.isValidate,
+    if (oldWidget.isValidate == null && _field.isValidate != null) {
+      PhoneAtlas.validationNotifier.removeListener(
+        _handleRemoteValidationNotifierChanged,
+      );
+    } else if (oldWidget.isValidate != null && _field.isValidate == null) {
+      PhoneAtlas.validationNotifier.addListener(
+        _handleRemoteValidationNotifierChanged,
       );
     }
 
-    if (_field.isValidate != oldWidget.isValidate) {
-      final currentDigits = _effectiveController.nationalNumber;
-      final currentCountry = _effectiveController.country;
-      final updated = _field.isValidate
-          ? PhoneNumberValue.parse(
-              country: currentCountry,
-              nationalNumber: currentDigits,
-            )
-          : PhoneNumberValue.unvalidated(
-              country: currentCountry,
-              nationalNumber: currentDigits,
-              formattedNationalNumber: _field.enableFormatting
-                  ? PhoneInputFormatter.formatNationalNumber(
-                      currentCountry,
-                      currentDigits,
-                    )
-                  : currentDigits,
-            );
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _effectiveController.value = updated;
-        didChange(updated);
-        _field.onChanged?.call(updated);
-      });
+    final newValidationActive = _field.effectiveIsValidate;
+    if (_field.enableFormatting != oldWidget.enableFormatting ||
+        _currentValidationActive != newValidationActive) {
+      _currentValidationActive = newValidationActive;
+      _formatter = PhoneInputFormatter(
+        country: _effectiveController.country,
+        enableFormatting: _field.enableFormatting,
+        isValidate: newValidationActive,
+      );
     }
+
+    if (oldWidget.effectiveIsValidate != newValidationActive) {
+      _applyValidationChange(newValidationActive);
+    }
+  }
+
+  void _handleRemoteValidationNotifierChanged() {
+    if (!mounted || _field.isValidate != null) return;
+    final newActive = PhoneAtlas.isValidationEnabled;
+    if (_currentValidationActive != newActive) {
+      setState(() {
+        _currentValidationActive = newActive;
+        _formatter = PhoneInputFormatter(
+          country: _effectiveController.country,
+          enableFormatting: _field.enableFormatting,
+          isValidate: newActive,
+        );
+      });
+      _applyValidationChange(newActive);
+    }
+  }
+
+  void _applyValidationChange(bool active) {
+    final currentDigits = _effectiveController.nationalNumber;
+    final currentCountry = _effectiveController.country;
+    final updated = active
+        ? PhoneNumberValue.parse(
+            country: currentCountry,
+            nationalNumber: currentDigits,
+          )
+        : PhoneNumberValue.unvalidated(
+            country: currentCountry,
+            nationalNumber: currentDigits,
+            formattedNationalNumber: _field.enableFormatting
+                ? PhoneInputFormatter.formatNationalNumber(
+                    currentCountry,
+                    currentDigits,
+                  )
+                : currentDigits,
+          );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _effectiveController.value = updated;
+      didChange(updated);
+      _field.onChanged?.call(updated);
+    });
   }
 
   @override
   void dispose() {
+    PhoneAtlas.validationNotifier.removeListener(
+      _handleRemoteValidationNotifierChanged,
+    );
     _effectiveController.removeListener(_handleControllerChanged);
     _textController.removeListener(_handleTextControllerChanged);
     _textController.dispose();
@@ -282,7 +340,7 @@ class _PhoneAtlasFieldState extends FormFieldState<PhoneNumberValue> {
     super.reset();
     final initial =
         widget.initialValue ??
-        (_field.isValidate
+        (_currentValidationActive
             ? PhoneNumberValue.empty(
                 _field.initialCountry ?? Country.unitedStates,
               )
@@ -298,7 +356,7 @@ class _PhoneAtlasFieldState extends FormFieldState<PhoneNumberValue> {
 
   void _handleControllerChanged() {
     var currentPhone = _effectiveController.value;
-    if (!_field.isValidate && !currentPhone.isValid) {
+    if (!_currentValidationActive && !currentPhone.isValid) {
       currentPhone = PhoneNumberValue.unvalidated(
         country: currentPhone.country,
         nationalNumber: currentPhone.nationalNumber,
@@ -340,7 +398,7 @@ class _PhoneAtlasFieldState extends FormFieldState<PhoneNumberValue> {
       _textController.text,
     );
     if (rawDigits != _effectiveController.nationalNumber) {
-      final updated = _field.isValidate
+      final updated = _currentValidationActive
           ? PhoneNumberValue.parse(
               country: _effectiveController.country,
               nationalNumber: rawDigits,
@@ -393,7 +451,7 @@ class _PhoneAtlasFieldState extends FormFieldState<PhoneNumberValue> {
 
     // Retain existing digits without silent truncation and re-validate under new country rules
     final existingDigits = _effectiveController.nationalNumber;
-    final updated = _field.isValidate
+    final updated = _currentValidationActive
         ? PhoneNumberValue.parse(
             country: newCountry,
             nationalNumber: existingDigits,

@@ -15,10 +15,10 @@ class PhoneInputFormatter extends TextInputFormatter {
   /// Whether phone number validation/length constraints are enforced.
   ///
   /// When `true` (default), the maximum allowed digits is constrained to
-  /// [country.maxLength].
+  /// [Country.maxLength] of [country].
   ///
   /// When `false`, the input behaves as a normal phone/text field and is not
-  /// constrained to [country.maxLength], allowing users to enter arbitrary digits.
+  /// constrained to [Country.maxLength], allowing users to enter arbitrary digits.
   final bool isValidate;
 
   /// Creates a [PhoneInputFormatter] for the given [country].
@@ -140,7 +140,7 @@ class PhoneInputFormatter extends TextInputFormatter {
         orElse: () => IsoCode.US,
       );
       final parsed = PhoneNumber.parse(rawDigits, destinationCountry: iso);
-      final formatted = parsed.formatNsn();
+      final formatted = parsed.format(format: PhoneNumberFormat.nsn);
       return formatted.isNotEmpty ? formatted : rawDigits;
     } catch (_) {
       return rawDigits;

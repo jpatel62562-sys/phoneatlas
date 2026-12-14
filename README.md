@@ -16,9 +16,11 @@ A production-quality, lightweight Flutter package for international phone number
 - 🔝 **Smart Country Picker**: Modal bottom sheet and center dialog with instant fuzzy search (name, ISO code, dial code). The currently selected country is automatically pinned to the top with a distinct border, background, and checkmark.
 - 📱 **As-You-Type National Formatting**: Automatically formats phone numbers according to national standards while preserving cursor position.
 - 🛡️ **Authoritative Validation**: Validates National Significant Number (NSN) lengths and patterns backed by Google's libphonenumber ecosystem. Accurately validates fixed-length and variable-length mobile numbers (e.g., Austria, Germany).
+- ☁️ **Per-App Remote Validation Configuration**: Independently enable or disable phone number validation across different apps using a centralized Google Spreadsheet and Google Apps Script API. Features local caching with `SharedPreferences`, automatic offline fallback, and developer overrides.
 - ⚙️ **Dual-Mode Validation (`isValidate`)**:
-  - `isValidate: true` (default): Strictly enforces phone number length and format rules, providing inline form error feedback.
+  - `isValidate: true`: Strictly enforces phone number length and format rules, providing inline form error feedback.
   - `isValidate: false`: Functions as an open phone/text field without validation errors while retaining flag, dial code, and country picker features.
+  - `isValidate: null` (default): Seamlessly defers to remote configuration for the initialized App ID, cached configuration, or defaults to `true`.
 - 📋 **Seamless Flutter `Form` Integration**: Extends `FormField<PhoneNumberValue>` with built-in support for `validate()`, `reset()`, `onSaved`, and custom validators.
 - 🎮 **Two-Way Controller**: `PhoneAtlasController` provides complete programmatic control to inspect, update, reset, or set raw E.164 strings.
 - ♿ **Responsive & Accessible**: Native Material 3 theming (light & dark mode), adaptive `LayoutBuilder` sizing for compact and large screens, and semantic screen reader labels.
@@ -272,7 +274,115 @@ PhoneAtlasField(
 
 ---
 
-### 5. Standalone Country Picker
+### 4. Per-Application Remote Validation Configuration (`PhoneAtlas.initialize`)
+
+PhoneAtlas allows multiple applications or developers to manage phone number validation independently from a centralized Google Spreadsheet via a single Google Apps Script API.
+
+#### Step 1: Initialize in `main.dart`
+
+Call `PhoneAtlas.initialize` during app startup with your unique application ID:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:phoneatlas/phoneatlas.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize remote configuration for your application
+  await PhoneAtlas.initialize(
+    appId: 'com.company.myapp',
+  );
+
+  runApp(const MyApp());
+}
+```
+
+The App ID is sent as a query parameter to your Google Apps Script endpoint (`?appId=com.company.myapp`).
+
+#### Step 2: Automatic Local Caching & Offline Resilience
+
+- Each application configuration is cached independently in `SharedPreferences` under the key `phoneatlas_validation_<appId>` (e.g., `phoneatlas_validation_com.company.myapp`).
+- **Never shared**: Configurations for different App IDs are strictly isolated.
+- **Offline fallback**: If the network is unavailable or the API times out, PhoneAtlas automatically uses the last successful cached configuration.
+- **Safe error handling**: Malformed or error API responses will **never** overwrite a valid cached configuration.
+- **Default fallback**: If no valid cached configuration exists, validation defaults to `true`.
+- **Deduplication**: Concurrent or duplicate calls to `initialize` reuse in-flight requests to avoid redundant network traffic.
+
+#### Step 3: Validation Priority
+
+When using `PhoneAtlasField`, the validation state is evaluated using the following priority hierarchy:
+
+1. **Explicit developer `isValidate` parameter**: Passing `isValidate: false` or `isValidate: true` on `PhoneAtlasField` takes absolute priority.
+2. **Remote configuration**: The value returned by the Google Apps Script API for the initialized `appId`.
+3. **Cached configuration**: The last verified boolean from local `SharedPreferences`.
+4. **Default fallback**: `true` (validation strictly active).
+
+```dart
+// 1. Defers to Remote Config / Cache / Default (recommended)
+PhoneAtlasField(
+  initialCountry: Country.india,
+)
+
+// 2. Explicit Local Override: Always bypass validation regardless of remote config
+PhoneAtlasField(
+  isValidate: false,
+)
+
+// 3. Explicit Local Override: Always enforce validation regardless of remote config
+PhoneAtlasField(
+  isValidate: true,
+)
+```
+
+#### Step 4: Manual Refresh (`refreshRemoteConfig`)
+
+To pull the latest validation state from the remote API at runtime (e.g. after a settings change):
+
+```dart
+await PhoneAtlas.refreshRemoteConfig();
+```
+
+This refreshes only the currently initialized App ID and updates its local cache after receiving a valid response.
+
+---
+
+### 5. Google Spreadsheet & Apps Script Setup
+
+Manage remote validation settings across all your client apps using a single Google Sheet:
+
+#### Google Sheets Structure
+
+Create or update your Google Sheet with the following columns in Row 1:
+
+| appId | isValidateNumber |
+|---|---|
+| com.company.app1 | TRUE |
+| com.company.app2 | FALSE |
+
+- **Exact match**: App IDs are matched exactly (ignoring leading/trailing whitespace).
+- **Unique App IDs**: Each application must have a unique App ID. Duplicate App IDs in the spreadsheet return an error.
+- **Boolean values**: Values must be `TRUE` or `FALSE`.
+
+#### Google Apps Script Deployment
+
+The full script is located in `google_apps_script/Code.gs`:
+
+1. Open your Google Spreadsheet and navigate to **Extensions > Apps Script**.
+2. Paste the contents of `google_apps_script/Code.gs` into your `Code.gs` file.
+3. Click **Deploy > Manage deployments**.
+4. Click the edit (pencil) icon on your existing deployment, select **New version**, and click **Deploy**.
+5. Your public GET URL remains the same and responds to `?appId=<appId>` with:
+   ```json
+   {
+     "appId": "com.company.app1",
+     "isValidateNumber": true
+   }
+   ```
+
+---
+
+### 6. Standalone Country Picker
 
 You can open the country picker modal directly anywhere in your application:
 
@@ -298,6 +408,19 @@ final Country? dialogCountry = await showCountryPickerDialog(
 
 ## API Reference
 
+### `PhoneAtlas` (Remote Configuration)
+
+| Method / Property | Return Type | Description |
+|---|---|---|
+| `PhoneAtlas.initialize({required String appId, ...})` | `Future<void>` | Initializes remote validation configuration for [appId], checking cache, fetching remote API, and caching results. |
+| `PhoneAtlas.refreshRemoteConfig()` | `Future<bool>` | Re-queries the API for the currently initialized App ID and updates cache on success. |
+| `PhoneAtlas.isValidationEnabled` | `bool` | Current validation status for the active App ID (Priority: remote -> cache -> default `true`). |
+| `PhoneAtlas.currentAppId` | `String?` | The currently initialized application ID. |
+| `PhoneAtlas.isInitialized` | `bool` | Whether [PhoneAtlas.initialize] has run. |
+| `PhoneAtlas.validationNotifier` | `ValueNotifier<bool>` | Reactive notifier broadcasting validation state changes. |
+
+---
+
 ### `PhoneAtlasField`
 
 | Parameter | Type | Default | Description |
@@ -305,7 +428,7 @@ final Country? dialogCountry = await showCountryPickerDialog(
 | `controller` | `PhoneAtlasController?` | `null` | Controller for two-way programmatic manipulation. |
 | `initialCountry` | `Country?` | `Country.unitedStates` | Country displayed initially if controller is unset. |
 | `initialValue` | `PhoneNumberValue?` | `null` | Initial value if controller is unset. |
-| `isValidate` | `bool` | `true` | Whether to validate against country metadata and display errors. |
+| `isValidate` | `bool?` | `null` | Developer override. If `null`, defers to remote configuration, local cache, or default `true`. |
 | `onChanged` | `ValueChanged<PhoneNumberValue>?` | `null` | Callback invoked when the phone number changes. |
 | `onCountryChanged` | `ValueChanged<Country>?` | `null` | Callback invoked when the selected country changes. |
 | `decoration` | `InputDecoration?` | `null` | Decoration for the inner `TextField`. |

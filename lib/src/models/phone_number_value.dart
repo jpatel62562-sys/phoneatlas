@@ -121,8 +121,10 @@ class PhoneNumberValue {
 
     final intl = valid ? '$cleanDialCode$cleanDigits' : '';
 
-    final formatted =
-        PhoneInputFormatter.formatNationalNumber(country, cleanDigits);
+    final formatted = PhoneInputFormatter.formatNationalNumber(
+      country,
+      cleanDigits,
+    );
 
     return PhoneNumberValue(
       country: country,
@@ -170,7 +172,7 @@ class PhoneNumberValue {
           dialCode: cleanDialCode,
           internationalNumber: intl,
           isValid: valid,
-          formattedNationalNumber: parsed.formatNsn(),
+          formattedNationalNumber: parsed.format(format: PhoneNumberFormat.nsn),
         );
       } catch (_) {
         // Fall back to dial code matching if parsing raw fails

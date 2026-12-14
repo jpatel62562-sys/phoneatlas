@@ -46,9 +46,9 @@ class PhoneValidator {
 
   /// Checks whether the national digits count satisfies [country]'s length constraints.
   ///
-  /// - If [country.minLength] == [country.maxLength], the number must contain exactly that many digits.
-  /// - If [country.minLength] != [country.maxLength], the number is valid by length when its digit
-  ///   count is >= [country.minLength] and <= [country.maxLength].
+  /// - If [Country.minLength] == [Country.maxLength], the number must contain exactly that many digits.
+  /// - If [Country.minLength] != [Country.maxLength], the number is valid by length when its digit
+  ///   count is >= [Country.minLength] and <= [Country.maxLength].
   /// - Empty input returns `false`.
   /// - Digits only are counted; formatting characters and dial codes are excluded.
   static bool isLengthValid(Country country, String nationalNumber) {

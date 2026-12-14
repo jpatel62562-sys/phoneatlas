@@ -151,9 +151,9 @@ void main() {
         expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
 
         // Next tile is Afghanistan (unselected)
-        final tiles = tester.widgetList<CountryListTile>(
-          find.byType(CountryListTile),
-        ).toList();
+        final tiles = tester
+            .widgetList<CountryListTile>(find.byType(CountryListTile))
+            .toList();
         expect(tiles.length, greaterThan(1));
         expect(tiles[1].country.name, 'Afghanistan');
         expect(tiles[1].isSelected, isFalse);
@@ -190,27 +190,39 @@ void main() {
 
         // Initially India is at top
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).country,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .country,
           Country.india,
         );
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).isSelected,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .isSelected,
           isTrue,
         );
 
         // Tap Afghanistan (currently 2nd item)
-        final afghanistanTile = find.widgetWithText(CountryListTile, 'Afghanistan');
+        final afghanistanTile = find.widgetWithText(
+          CountryListTile,
+          'Afghanistan',
+        );
         expect(afghanistanTile, findsOneWidget);
         await tester.tap(afghanistanTile);
         await tester.pumpAndSettle();
 
         // Now Afghanistan moves to top and is selected
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).country.name,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .country
+              .name,
           'Afghanistan',
         );
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).isSelected,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .isSelected,
           isTrue,
         );
 
@@ -222,11 +234,16 @@ void main() {
 
         // Albania is now at the top
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).country.name,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .country
+              .name,
           'Albania',
         );
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).isSelected,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .isSelected,
           isTrue,
         );
       },
@@ -250,7 +267,9 @@ void main() {
         // Initially exactly one India tile at top
         expect(find.widgetWithText(CountryListTile, 'India'), findsOneWidget);
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).country,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .country,
           Country.india,
         );
 
@@ -260,15 +279,22 @@ void main() {
 
         // Exactly one India tile
         expect(find.widgetWithText(CountryListTile, 'India'), findsOneWidget);
-        expect(find.widgetWithText(CountryListTile, 'Indonesia'), findsOneWidget);
+        expect(
+          find.widgetWithText(CountryListTile, 'Indonesia'),
+          findsOneWidget,
+        );
 
         // India is at top of search results
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).country,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .country,
           Country.india,
         );
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).isSelected,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .isSelected,
           isTrue,
         );
 
@@ -283,11 +309,15 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).country,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .country,
           Country.india,
         );
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).isSelected,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .isSelected,
           isTrue,
         );
         expect(find.widgetWithText(CountryListTile, 'India'), findsOneWidget);
@@ -301,9 +331,7 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
-            home: Scaffold(
-              body: PhoneAtlasField(controller: controller),
-            ),
+            home: Scaffold(body: PhoneAtlasField(controller: controller)),
           ),
         );
 
@@ -317,11 +345,15 @@ void main() {
 
         // India is top and selected
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).country,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .country,
           Country.india,
         );
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).isSelected,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .isSelected,
           isTrue,
         );
 
@@ -380,7 +412,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(CountryPickerContent), findsOneWidget);
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).country,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .country,
           Country.japan,
         );
 
@@ -405,7 +439,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(CountryPickerContent), findsOneWidget);
         expect(
-          tester.widget<CountryListTile>(find.byType(CountryListTile).first).country,
+          tester
+              .widget<CountryListTile>(find.byType(CountryListTile).first)
+              .country,
           Country.brazil,
         );
       },

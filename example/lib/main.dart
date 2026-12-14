@@ -191,7 +191,9 @@ class _PhoneAtlasShowcasePageState extends State<PhoneAtlasShowcasePage> {
                           const SizedBox(height: 12),
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
-                            title: const Text('Validation Active (`isValidate`)'),
+                            title: const Text(
+                              'Validation Active (`isValidate`)',
+                            ),
                             subtitle: Text(
                               _isValidate
                                   ? 'Strict validation against country phone metadata'
@@ -294,9 +296,11 @@ class _PhoneAtlasShowcasePageState extends State<PhoneAtlasShowcasePage> {
                                 if (isValid) {
                                   setState(() {
                                     _submittedNumber =
-                                        _controller.internationalNumber.isNotEmpty
-                                            ? _controller.internationalNumber
-                                            : _controller.nationalNumber;
+                                        _controller
+                                            .internationalNumber
+                                            .isNotEmpty
+                                        ? _controller.internationalNumber
+                                        : _controller.nationalNumber;
                                   });
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
@@ -427,7 +431,8 @@ class _PhoneAtlasShowcasePageState extends State<PhoneAtlasShowcasePage> {
                             const Divider(),
                             _buildInspectorRow(
                               'Formatted National',
-                              _currentValue!.formattedNationalNumber ?? '(none)',
+                              _currentValue!.formattedNationalNumber ??
+                                  '(none)',
                             ),
                             const Divider(),
                             _buildInspectorRow(
@@ -451,36 +456,37 @@ class _PhoneAtlasShowcasePageState extends State<PhoneAtlasShowcasePage> {
                                     !_isValidate
                                         ? Icons.info_outline
                                         : _currentValue!.isValid
-                                            ? Icons.check_circle_rounded
-                                            : Icons.error_outline_rounded,
+                                        ? Icons.check_circle_rounded
+                                        : Icons.error_outline_rounded,
                                     color: !_isValidate
                                         ? Colors.orange
                                         : _currentValue!.isValid
-                                            ? Colors.green
-                                            : Colors.red,
+                                        ? Colors.green
+                                        : Colors.red,
                                     size: 18,
                                   ),
                                   label: Text(
                                     !_isValidate
                                         ? 'Bypassed (isValidate: false)'
                                         : _currentValue!.isValid
-                                            ? 'Valid Number'
-                                            : 'Invalid Length / Format',
+                                        ? 'Valid Number'
+                                        : 'Invalid Length / Format',
                                     style: TextStyle(
                                       color: !_isValidate
                                           ? Colors.orange
                                           : _currentValue!.isValid
-                                              ? Colors.green
-                                              : Colors.red,
+                                          ? Colors.green
+                                          : Colors.red,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  backgroundColor: (!_isValidate
-                                          ? Colors.orange
-                                          : _currentValue!.isValid
+                                  backgroundColor:
+                                      (!_isValidate
+                                              ? Colors.orange
+                                              : _currentValue!.isValid
                                               ? Colors.green
                                               : Colors.red)
-                                      .withValues(alpha: 0.1),
+                                          .withValues(alpha: 0.1),
                                   side: BorderSide.none,
                                 ),
                               ],
@@ -524,8 +530,7 @@ class _PhoneAtlasShowcasePageState extends State<PhoneAtlasShowcasePage> {
                           final country = await showCountryPickerSheet(
                             context,
                             selectedCountry:
-                                _standalonePickedCountry ??
-                                _controller.country,
+                                _standalonePickedCountry ?? _controller.country,
                           );
                           if (country != null) {
                             setState(() {
@@ -542,8 +547,7 @@ class _PhoneAtlasShowcasePageState extends State<PhoneAtlasShowcasePage> {
                           final country = await showCountryPickerDialog(
                             context,
                             selectedCountry:
-                                _standalonePickedCountry ??
-                                _controller.country,
+                                _standalonePickedCountry ?? _controller.country,
                           );
                           if (country != null) {
                             setState(() {

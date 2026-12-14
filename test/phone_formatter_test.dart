@@ -151,5 +151,25 @@ void main() {
       print('FORMATTED EXTRA: "$formatted"');
       expect(formatted, isNotEmpty);
     });
+
+    test(
+      'formats national significant number without prepending trunk prefix 0',
+      () {
+        expect(
+          PhoneInputFormatter.formatNationalNumber(
+            Country.unitedKingdom,
+            '2079460958',
+          ),
+          '20 7946 0958',
+        );
+        expect(
+          PhoneInputFormatter.formatNationalNumber(
+            Country.fromIsoCode('FR'),
+            '611223344',
+          ),
+          '6 11 22 33 44',
+        );
+      },
+    );
   });
 }

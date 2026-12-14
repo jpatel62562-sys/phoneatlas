@@ -21,6 +21,9 @@ export 'src/widgets/country_picker.dart'
         CountryPickerContent,
         showCountryPickerSheet,
         showCountryPickerDialog;
+export 'src/phone_atlas.dart';
+export 'src/remote/phone_atlas_remote_config.dart'
+    show PhoneAtlasRemoteConfig, RemoteConfigResponse;
 export 'src/widgets/phone_atlas_controller.dart';
 export 'src/widgets/phone_atlas_field.dart';
 

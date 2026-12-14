@@ -96,11 +96,18 @@ void main() {
         expect(valueIn.nationalNumber, '9876543210');
         expect(valueIn.isValid, isTrue);
         expect(valueIn.internationalNumber, '+919876543210');
+        expect(valueIn.formattedNationalNumber, '98765 43210');
 
         final valueUs = PhoneNumberValue.fromRaw(rawNumber: '+12025550123');
         expect(valueUs.country.isoCode, 'US');
         expect(valueUs.nationalNumber, '2025550123');
         expect(valueUs.isValid, isTrue);
+        expect(valueUs.formattedNationalNumber, '(202) 555-0123');
+
+        final valueUk = PhoneNumberValue.fromRaw(rawNumber: '+442079460958');
+        expect(valueUk.country.isoCode, 'GB');
+        expect(valueUk.nationalNumber, '2079460958');
+        expect(valueUk.formattedNationalNumber, '20 7946 0958');
       },
     );
 
@@ -150,27 +157,42 @@ void main() {
       );
 
       // 7 digits (below minLength)
-      final v7 = PhoneNumberValue.parse(country: variableCountry, nationalNumber: '1234567');
+      final v7 = PhoneNumberValue.parse(
+        country: variableCountry,
+        nationalNumber: '1234567',
+      );
       expect(v7.isLengthValid, isFalse);
       expect(v7.isValid, isFalse);
 
       // 8 digits (minimum boundary)
-      final v8 = PhoneNumberValue.parse(country: variableCountry, nationalNumber: '12345678');
+      final v8 = PhoneNumberValue.parse(
+        country: variableCountry,
+        nationalNumber: '12345678',
+      );
       expect(v8.isLengthValid, isTrue);
       expect(v8.isValid, isTrue);
 
       // 10 digits (within range)
-      final v10 = PhoneNumberValue.parse(country: variableCountry, nationalNumber: '1234567890');
+      final v10 = PhoneNumberValue.parse(
+        country: variableCountry,
+        nationalNumber: '1234567890',
+      );
       expect(v10.isLengthValid, isTrue);
       expect(v10.isValid, isTrue);
 
       // 12 digits (maximum boundary)
-      final v12 = PhoneNumberValue.parse(country: variableCountry, nationalNumber: '123456789012');
+      final v12 = PhoneNumberValue.parse(
+        country: variableCountry,
+        nationalNumber: '123456789012',
+      );
       expect(v12.isLengthValid, isTrue);
       expect(v12.isValid, isTrue);
 
       // 13 digits (above maxLength)
-      final v13 = PhoneNumberValue.parse(country: variableCountry, nationalNumber: '1234567890123');
+      final v13 = PhoneNumberValue.parse(
+        country: variableCountry,
+        nationalNumber: '1234567890123',
+      );
       expect(v13.isLengthValid, isFalse);
       expect(v13.isValid, isFalse);
     });
@@ -186,17 +208,26 @@ void main() {
       );
 
       // 9 digits (below minLength)
-      final f9 = PhoneNumberValue.parse(country: fixedCountry, nationalNumber: '123456789');
+      final f9 = PhoneNumberValue.parse(
+        country: fixedCountry,
+        nationalNumber: '123456789',
+      );
       expect(f9.isLengthValid, isFalse);
       expect(f9.isValid, isFalse);
 
       // 10 digits (exact match)
-      final f10 = PhoneNumberValue.parse(country: fixedCountry, nationalNumber: '1234567890');
+      final f10 = PhoneNumberValue.parse(
+        country: fixedCountry,
+        nationalNumber: '1234567890',
+      );
       expect(f10.isLengthValid, isTrue);
       expect(f10.isValid, isTrue);
 
       // 11 digits (above maxLength)
-      final f11 = PhoneNumberValue.parse(country: fixedCountry, nationalNumber: '12345678901');
+      final f11 = PhoneNumberValue.parse(
+        country: fixedCountry,
+        nationalNumber: '12345678901',
+      );
       expect(f11.isLengthValid, isFalse);
       expect(f11.isValid, isFalse);
     });

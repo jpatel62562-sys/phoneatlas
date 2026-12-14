@@ -54,9 +54,11 @@ class CountryListTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    final effectiveSelectedBg = selectedBackgroundColor ??
+    final effectiveSelectedBg =
+        selectedBackgroundColor ??
         colorScheme.primaryContainer.withValues(alpha: 0.35);
-    final effectiveSelectedBorder = selectedBorder ??
+    final effectiveSelectedBorder =
+        selectedBorder ??
         Border.all(
           color: colorScheme.primary.withValues(alpha: 0.6),
           width: 1.5,
@@ -92,7 +94,8 @@ class CountryListTile extends StatelessWidget {
                         Flexible(
                           child: Text(
                             country.name,
-                            style: nameStyle ??
+                            style:
+                                nameStyle ??
                                 theme.textTheme.bodyLarge?.copyWith(
                                   fontWeight: isSelected
                                       ? FontWeight.w600
@@ -121,7 +124,8 @@ class CountryListTile extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text(
                       country.dialCode,
-                      style: dialCodeStyle ??
+                      style:
+                          dialCodeStyle ??
                           theme.textTheme.bodyMedium?.copyWith(
                             color: isSelected
                                 ? colorScheme.primary

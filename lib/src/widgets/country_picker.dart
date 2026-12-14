@@ -76,7 +76,10 @@ Future<Country?> showCountryPickerSheet(
 
           return Center(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: height),
+              constraints: BoxConstraints(
+                maxWidth: maxWidth,
+                maxHeight: height,
+              ),
               child: Container(
                 decoration: BoxDecoration(
                   color:
@@ -123,8 +126,9 @@ Future<Country?> showCountryPickerDialog(
       return LayoutBuilder(
         builder: (context, constraints) {
           final isCompact = constraints.maxWidth < 400;
-          final dialogMaxWidth =
-              isCompact ? constraints.maxWidth * 0.95 : 500.0;
+          final dialogMaxWidth = isCompact
+              ? constraints.maxWidth * 0.95
+              : 500.0;
           final dialogMaxHeight = constraints.maxHeight * 0.75;
 
           return Dialog(
@@ -201,8 +205,9 @@ class _CountryPickerContentState extends State<CountryPickerContent> {
     _searchController = TextEditingController();
     _scrollController = ScrollController();
     _selectedCountry = widget.selectedCountry;
-    _baseCountries =
-        List<Country>.unmodifiable(widget.countries ?? Country.all);
+    _baseCountries = List<Country>.unmodifiable(
+      widget.countries ?? Country.all,
+    );
     _allCountries = _reorderCountries(_baseCountries, _selectedCountry);
     _filteredCountries = _allCountries;
   }
@@ -213,8 +218,9 @@ class _CountryPickerContentState extends State<CountryPickerContent> {
     if (widget.selectedCountry != oldWidget.selectedCountry ||
         widget.countries != oldWidget.countries) {
       _selectedCountry = widget.selectedCountry;
-      _baseCountries =
-          List<Country>.unmodifiable(widget.countries ?? Country.all);
+      _baseCountries = List<Country>.unmodifiable(
+        widget.countries ?? Country.all,
+      );
       _allCountries = _reorderCountries(_baseCountries, _selectedCountry);
       _applyFilter(_searchController.text);
     }
@@ -367,8 +373,9 @@ class _CountryPickerContentState extends State<CountryPickerContent> {
                       widget.themeData.searchInputBorder ??
                       OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            BorderSide(color: colorScheme.outlineVariant),
+                        borderSide: BorderSide(
+                          color: colorScheme.outlineVariant,
+                        ),
                       ),
                   filled: true,
                   fillColor: colorScheme.surfaceContainerHighest.withValues(
